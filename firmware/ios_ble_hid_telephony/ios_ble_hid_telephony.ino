@@ -1,7 +1,6 @@
 // Copyright (C) 2026 chenshaorong0118
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Part of the iHIDCore family — Open-source HID capabilities for Apple devices.
-// Commercial licensing available separately — see README.md and LICENSE.
 //
 // Standalone ESP32-S3 BLE HID Telephony (0x0B) + Consumer Control (0x0C) + Keyboard (0x07)
 // Interactive probe & reference controller for testing iOS system control and call-control usages.
