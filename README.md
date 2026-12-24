@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
+**[Wired USB HID](#wired-usb-hid)** · [Standalone sketch](firmware/ios_usb_hid_telephony/ios_usb_hid_telephony.ino) with separate UART0 control. Device results below are for BLE. USB device testing is pending.
+
 > **Part of `iHIDCore`** — *Open-source HID capabilities for Apple devices.*
 
 **Interactive ESP32-S3 BLE HID probe & reference firmware for Apple iOS `Telephony (0x0B)` + `Consumer Control (0x0C)` + `Keyboard (0x07)` system controls — verified on an unjailbroken iPhone 17 Pro (iOS 27) with a real-device compatibility matrix separating what actually works on iPhone from iPadOS/desktop myths.**
@@ -59,7 +61,23 @@ All three HID Input collections are natively enumerated and subscribed by iOS on
 
 ---
 
+## Wired USB HID
+
+Use ESP32-S3 with Arduino ESP32 3.3.12, USB-OTG (TinyUSB) and CDC On Boot disabled. Flash from the computer first. Connect native USB to the target acting as USB host using a data cable and host adapter if needed. Send commands via the onboard UART bridge or a separate 3.3 V UART adapter (UART0, 115200 8N1, cross TX/RX, common ground, leave external adapter VCC disconnected). Check the board schematic to avoid backfeeding power. No BLE pairing.
+
+```sh
+arduino-cli compile -b esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,FlashSize=4M,PSRAM=disabled,PartitionScheme=huge_app firmware/ios_usb_hid_telephony
+```
+
+Send one line at a time (up to 255 bytes, CR or LF) and wait for a reply. Send `s` first and check `usb=1 pending=0`. `OK` confirms report delivery only. A failed release blocks new commands and only the release is retried.
+
+`c 00e9` sends a hexadecimal Consumer usage (ID 1, 0000–03FF). `hook`, `flash`, `hold`, `redial`, `drop`, `mute` map to bits 0–5 of ID 2. `t 0` through `t 7` cover all eight bits. Keyboard ID 3 accepts `k home`, `k spot`, `k shot`, `k lock`, `k switch`, `k ctrlspc`. Each press is followed by a zero release. These commands can place or end calls, capture the screen or lock the device. Start with `s` only. Use a controlled test device and consenting call partner. This is HID control only, with no USB audio.
+
+Offline protocol test from the repository root: `c++ -std=c++17 tools/test-usb.cpp -o test-usb && ./test-usb`.
+
 ## Quick Start (ESP32-S3)
+
+The steps below apply to the BLE sketch.
 
 ### Requirements
 - ESP32-S3 board (tested on ESP32-S3-PICO-1, 8 MB Flash / 8 MB OPI PSRAM)
@@ -94,10 +112,10 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_telephony
 
 | Repository | Capability | HID Usage Page / Transport | Status |
 | :--- | :--- | :--- | :--- |
-| **[ios-hid-telephony](https://github.com/chenshaorong0118/ios-hid-telephony)** | Telephony & Consumer system control matrix | `0x0B` Telephony + `0x0C` Consumer (BLE / USB-compatible) | Available |
-| **[ios-hid-unicode](https://github.com/chenshaorong0118/ios-hid-unicode)** | Direct UTF-16LE Unicode & Emoji input (~184 chars/s) | `0x10` Unicode (BLE / USB-compatible) | Available |
+| **[ios-hid-telephony](https://github.com/chenshaorong0118/ios-hid-telephony)** | Telephony & Consumer system control matrix | `0x0B` Telephony + `0x0C` Consumer (BLE / experimental USB HID) | Available |
+| **[ios-hid-unicode](https://github.com/chenshaorong0118/ios-hid-unicode)** | Direct UTF-16LE Unicode & Emoji input (~184 chars/s) | `0x10` Unicode (BLE / experimental USB HID) | Available |
 | **[ios-hid-multitouch](https://github.com/chenshaorong0118/ios-hid-multitouch)** | Absolute multi-touch, four orientations | BLE (5/12 contacts) · USB HID (5 contacts, experimental) | Available |
-| **[ios-hid-bci](https://github.com/chenshaorong0118/ios-hid-bci)** | Bidirectional Apple BCI UI scan feedback & index selection | `0x60` BCI (BLE / USB-compatible) | Available |
+| **[ios-hid-bci](https://github.com/chenshaorong0118/ios-hid-bci)** | Bidirectional Apple BCI UI scan feedback & index selection | `0x60` BCI (BLE / experimental USB HID) | Available |
 | **[ios-ble-ancs](https://github.com/chenshaorong0118/ios-ble-ancs)** | ANCS notification/OTP/call client + HID `0x10` coexistence | BLE ANCS + `0x10` Unicode | Available |
 | `ios-ble-hid-braille` | VoiceOver Braille display feedback *(research)* | `0x41` Braille | Planned |
 
